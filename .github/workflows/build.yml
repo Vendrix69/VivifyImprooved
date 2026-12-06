@@ -1,0 +1,38 @@
+name: Build VivifyImprooved
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - VivifyImprooved.zip
+      - .github/workflows/build.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Extract private source and game references
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath VivifyImprooved.zip -DestinationPath extracted -Force
+          if (!(Test-Path 'extracted/VivifyImprooved/Build-Improoved.ps1')) { throw 'Incorrect source archive.' }
+      - name: Build VivifyImprooved for Beat Saber 1.40.8
+        shell: pwsh
+        run: |
+          $project = Join-Path $PWD 'extracted/VivifyImprooved'
+          & (Join-Path $project 'Build-Improoved.ps1')
+      - name: Upload installable test DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: VivifyImprooved
+          path: extracted/VivifyImprooved/test-output/package/
+          if-no-files-found: error
